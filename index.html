@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chromatik — Calculadora 3D</title>
+<style>
+  :root {
+    --bg: #faf7ed;
+    --panel: #ffffff;
+    --panel-2: #f3efe2;
+    --border: #d9d2bc;
+    --text: #1a3a47;
+    --text-soft: #34525d;
+    --muted: #7a8a90;
+    --primary: #1a3a47;
+    --primary-dark: #102831;
+    --accent-blue: #7fb6d9;
+    --accent-green: #a8cf8f;
+    --accent-green-soft: #e3eed8;
+    --accent-blue-soft: #dcecf6;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-size: 15px;
+    line-height: 1.45;
+  }
+  .wrap { max-width: 1280px; margin: 0 auto; padding: 32px 24px 64px; }
+  .brand { display: flex; align-items: center; gap: 14px; margin-bottom: 8px; }
+  .brand-logo {
+    font-family: Georgia, "Times New Roman", serif;
+    font-weight: 700; font-size: 36px; color: var(--primary);
+    letter-spacing: -1px; position: relative;
+  }
+  .brand-logo .drop {
+    display: inline-block; width: 10px; height: 10px;
+    background: var(--accent-blue); border-radius: 50% 0 50% 50%;
+    transform: rotate(-30deg); margin: 0 2px; vertical-align: super;
+  }
+  .brand-logo .leaf {
+    display: inline-block; width: 10px; height: 10px;
+    background: var(--accent-green); border-radius: 0 50% 0 50%;
+    transform: rotate(15deg); margin: 0 2px; vertical-align: super;
+  }
+  h1 { font-size: 28px; margin: 0 0 4px; font-weight: 700; color: var(--primary); }
+  .subtitle { color: var(--text-soft); margin: 0 0 28px; font-size: 15px; }
+  .grid { display: grid; grid-template-columns: 1fr 360px; gap: 20px; align-items: start; }
+  @media (max-width: 960px) { .grid { grid-template-columns: 1fr; } }
+  .card {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 14px; padding: 22px; margin-bottom: 18px;
+    box-shadow: 0 1px 2px rgba(26, 58, 71, 0.04);
+  }
+  .card h2 {
+    font-size: 17px; margin: 0 0 18px; font-weight: 700; color: var(--primary);
+    display: flex; align-items: center; gap: 8px;
+  }
+  .card h2 .dot { width: 8px; height: 8px; background: var(--accent-blue); border-radius: 50%; display: inline-block; }
+  .card h2.green .dot { background: var(--accent-green); }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 16px; margin-bottom: 14px; }
+  .row:last-child { margin-bottom: 0; }
+  @media (max-width: 560px) { .row { grid-template-columns: 1fr; } }
+  label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; color: var(--text-soft); }
+  .hint { color: var(--muted); font-size: 12px; margin-top: 4px; font-style: italic; }
+  input[type="number"], input[type="text"], select {
+    width: 100%; background: var(--panel-2); border: 1px solid var(--border);
+    border-radius: 8px; padding: 10px 12px; color: var(--text);
+    font-size: 15px; font-family: inherit; outline: none;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  input:focus, select:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(26, 58, 71, 0.08); }
+  input[disabled] { opacity: .7; background: #ece7d4; cursor: not-allowed; }
+  .mult-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin-bottom: 14px; }
+  .mult-btn {
+    background: var(--panel-2); border: 1px solid var(--border); color: var(--text);
+    padding: 10px 0; border-radius: 8px; cursor: pointer; font-weight: 700;
+    font-size: 14px; transition: all .15s; font-family: inherit;
+  }
+  .mult-btn:hover { border-color: var(--primary); }
+  .mult-btn.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+  .refs { color: var(--primary); font-size: 13px; margin-top: 14px; cursor: pointer; user-select: none; font-weight: 600; }
+  .refs-list { margin-top: 8px; font-size: 13px; color: var(--text-soft); padding-left: 18px; }
+  .refs-list li { margin-bottom: 2px; }
+  .results .line { display: flex; justify-content: space-between; padding: 8px 0; font-size: 15px; }
+  .results .line.muted { color: var(--muted); }
+  .results .divider { height: 1px; background: var(--border); margin: 8px 0; }
+  .total-box {
+    background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+    border: 1px solid var(--primary); border-radius: 12px;
+    padding: 14px 16px; margin-top: 14px; color: #fff;
+  }
+  .total-box .label { font-size: 11px; letter-spacing: 1.2px; color: var(--accent-blue); font-weight: 700; margin-bottom: 4px; }
+  .total-box .amount { font-size: 26px; font-weight: 700; }
+  .ml-box {
+    background: var(--accent-green-soft); border: 1px solid var(--accent-green);
+    border-radius: 12px; padding: 14px 16px; margin-top: 10px;
+  }
+  .ml-box .label { font-size: 11px; letter-spacing: 1.2px; color: #4e7a3a; font-weight: 700; margin-bottom: 4px; }
+  .ml-box .amount { font-size: 22px; font-weight: 700; color: var(--primary); }
+  .footer-note {
+    margin-top: 30px; padding: 16px 18px; background: var(--panel);
+    border: 1px solid var(--border); border-radius: 10px;
+    color: var(--text-soft); font-size: 13px; line-height: 1.7;
+  }
+  .footer-note strong { color: var(--primary); }
+  .footer-note code {
+    background: var(--accent-blue-soft); padding: 1px 6px; border-radius: 4px;
+    color: var(--primary-dark); font-size: 12.5px;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="brand">
+    <div class="brand-logo">Chromatik<span class="drop"></span><span class="leaf"></span></div>
+  </div>
+  <h1>Calculadora 3D</h1>
+  <p class="subtitle">Calculá el costo real de tus impresiones y el precio sugerido de venta.</p>
+
+  <div class="grid">
+    <div>
+      <div class="card">
+        <h2><span class="dot"></span>Gastos fijos</h2>
+        <div class="row">
+          <div>
+            <label for="filamentPrice">Precio del filamento (S//kg)</label>
+            <input type="number" id="filamentPrice" value="50" step="0.01" min="0">
+          </div>
+          <div>
+            <label for="kwhPrice">Precio del kWh (S/)</label>
+            <input type="number" id="kwhPrice" value="0.7" step="0.01" min="0">
+          </div>
+        </div>
+        <div class="row">
+          <div>
+            <label for="printerModel">Modelo de impresora</label>
+            <select id="printerModel"></select>
+            <div class="hint">Elegí tu modelo y autocompletamos el consumo (W). Si no está, usá "Otro / Personalizado".</div>
+          </div>
+          <div>
+            <label for="wattage">Consumo de la impresora (W)</label>
+            <input type="number" id="wattage" value="95" step="1" min="0" disabled>
+            <div class="hint">Auto-completado por el modelo. Elegí "Otro / Personalizado" para editarlo.</div>
+          </div>
+        </div>
+        <div class="row">
+          <div>
+            <label for="machineLife">Vida útil de la máquina (horas)</label>
+            <input type="number" id="machineLife" value="4320" step="1" min="1">
+          </div>
+          <div>
+            <label for="repairCost">Costo de repuestos (S/)</label>
+            <input type="number" id="repairCost" value="500" step="1" min="0">
+          </div>
+        </div>
+        <div class="row">
+          <div>
+            <label for="errorMargin">Margen de error (%)</label>
+            <input type="number" id="errorMargin" value="5" step="0.1" min="0">
+          </div>
+          <div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 class="green"><span class="dot"></span>Pieza</h2>
+        <div class="row">
+          <div>
+            <label for="printHours">Horas de impresión</label>
+            <input type="number" id="printHours" value="6" step="0.1" min="0">
+          </div>
+          <div>
+            <label for="printMinutes">Minutos adicionales</label>
+            <input type="number" id="printMinutes" placeholder="0" step="1" min="0">
+          </div>
+        </div>
+        <div class="row">
+          <div>
+            <label for="grams">Gramos de filamento</label>
+            <input type="number" id="grams" value="60" step="0.1" min="0">
+          </div>
+          <div>
+            <label for="extraSupplies">Insumos extra (S/)</label>
+            <input type="number" id="extraSupplies" placeholder="0" step="0.01" min="0">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="card">
+        <h2><span class="dot"></span>Margen de ganancia</h2>
+        <label>Multiplicador</label>
+        <div class="mult-grid" id="multGrid">
+          <button class="mult-btn active" data-mult="2">×2</button>
+          <button class="mult-btn" data-mult="2.5">×2.5</button>
+          <button class="mult-btn" data-mult="3">×3</button>
+          <button class="mult-btn" data-mult="3.5">×3.5</button>
+          <button class="mult-btn" data-mult="4">×4</button>
+          <button class="mult-btn" data-mult="5">×5</button>
+        </div>
+        <label for="customMult">Personalizado</label>
+        <div class="hint" style="margin-bottom:6px;">Si necesitás otro valor, ingresalo acá (ej: 2.8).</div>
+        <input type="number" id="customMult" value="2" step="0.1" min="0.1">
+        <div class="refs" id="refsToggle">▼ Referencias</div>
+        <ul class="refs-list" id="refsList">
+          <li>×2.0 → Alto volumen / descuento</li>
+          <li>×2.5 → Volumen medio</li>
+          <li>×3.0 → Mayorista</li>
+          <li>×3.5 → Intermedio</li>
+          <li>×4.0 → Minorista</li>
+          <li>×5.0 → Llaveros / piezas chicas</li>
+        </ul>
+      </div>
+
+      <div class="card results">
+        <h2 class="green"><span class="dot"></span>Resultados</h2>
+        <div class="line"><span>Precio material</span><span>S/ <span id="rMaterial">0,00</span></span></div>
+        <div class="line"><span>Precio luz</span><span>S/ <span id="rLight">0,00</span></span></div>
+        <div class="line"><span>Desgaste máquina</span><span>S/ <span id="rWear">0,00</span></span></div>
+        <div class="line"><span>Margen de error</span><span>S/ <span id="rError">0,00</span></span></div>
+        <div class="divider"></div>
+        <div class="line" style="font-weight:700;"><span>Costo total (sin insumos)</span><span>S/ <span id="rSubtotal">0,00</span></span></div>
+        <div class="line muted"><span>Insumos (+30%)</span><span>S/ <span id="rSupplies">0,00</span></span></div>
+        <div class="total-box">
+          <div class="label">TOTAL A COBRAR</div>
+          <div class="amount">S/ <span id="rTotal">0,00</span></div>
+        </div>
+        <div class="ml-box">
+          <div class="label">PRECIO MERCADOLIBRE</div>
+          <div class="amount">S/ <span id="rMl">0,00</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer-note">
+    <strong>Fórmulas aplicadas:</strong><br>
+    • <code>Horas totales = horas + minutos/60</code><br>
+    • <code>Material = (precio_filamento/kg × gramos) / 1000</code><br>
+    • <code>Luz = (W / 1000) × horas_totales × precio_kWh</code><br>
+    • <code>Desgaste = (costo_repuestos / vida_útil_h) × horas_totales</code><br>
+    • <code>Margen error = (material + luz + desgaste) × (error% / 100)</code><br>
+    • <code>Costo sin insumos = material + luz + desgaste + margen_error</code><br>
+    • <code>Insumos = insumos_extra × 1.30</code><br>
+    • <code>Total a cobrar = (costo_sin_insumos × multiplicador) + insumos</code><br>
+    • <code>Precio MercadoLibre = (costo_sin_insumos × multiplicador × 1.40) + insumos</code>
+  </div>
+</div>
+
+<script>
+  const PRINTERS = [
+    ["Bambu Lab A1", 95], ["Bambu Lab A1 Mini", 45], ["Bambu Lab A2L", 150],
+    ["Bambu Lab P1P", 80], ["Bambu Lab P1S", 100], ["Bambu Lab X1 Carbon", 120],
+    ["Bambu Lab P2S", 130], ["Bambu Lab H2S", 210], ["Bambu Lab H2D", 210],
+    ["Bambu Lab H2C", 210], ["Prusa MK3S+", 80], ["Prusa MK4", 100],
+    ["Creality Ender 3 V2", 110], ["Creality Ender 3 S1", 120], ["Creality K1", 100],
+    ["Creality K1C", 100], ["Creality K1 Max", 200], ["Creality K2", 150],
+    ["Creality K2 Pro", 180], ["Creality K2 Plus", 220], ["Anycubic Kobra 2", 75],
+    ["Anycubic Vyper", 80], ["SnapMaker U1", 130], ["Elegoo Saturn 3 (resina)", 75],
+    ["Elegoo Saturn 4 (resina)", 75], ["Voron 2.4 (350mm DIY)", 225]
+  ];
+
+  const printerSelect = document.getElementById('printerModel');
+  PRINTERS.forEach(([name, w], i) => {
+    const o = document.createElement('option');
+    o.value = i;
+    o.textContent = name + ' (' + w + ' W)';
+    printerSelect.appendChild(o);
+  });
+  const customOpt = document.createElement('option');
+  customOpt.value = 'custom';
+  customOpt.textContent = 'Otro / Personalizado';
+  printerSelect.appendChild(customOpt);
+
+  const wattageInput = document.getElementById('wattage');
+  printerSelect.addEventListener('change', () => {
+    if (printerSelect.value === 'custom') {
+      wattageInput.disabled = false;
+    } else {
+      wattageInput.disabled = true;
+      wattageInput.value = PRINTERS[+printerSelect.value][1];
+      compute();
+    }
+  });
+
+  const customMult = document.getElementById('customMult');
+  document.querySelectorAll('.mult-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.mult-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      customMult.value = btn.dataset.mult;
+      compute();
+    });
+  });
+  customMult.addEventListener('input', () => {
+    document.querySelectorAll('.mult-btn').forEach(b => {
+      b.classList.toggle('active', parseFloat(b.dataset.mult) === parseFloat(customMult.value));
+    });
+    compute();
+  });
+
+  const refsToggle = document.getElementById('refsToggle');
+  const refsList = document.getElementById('refsList');
+  refsToggle.addEventListener('click', () => {
+    const open = refsList.style.display !== 'none';
+    refsList.style.display = open ? 'none' : 'block';
+    refsToggle.textContent = (open ? '▶' : '▼') + ' Referencias';
+  });
+
+  function fmt(n) {
+    if (!isFinite(n)) n = 0;
+    return n.toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+  function val(id) {
+    const v = parseFloat(document.getElementById(id).value);
+    return isFinite(v) ? v : 0;
+  }
+
+  function compute() {
+    const filamentPrice = val('filamentPrice');
+    const kwhPrice      = val('kwhPrice');
+    const wattage       = val('wattage');
+    const machineLife   = val('machineLife') || 1;
+    const repairCost    = val('repairCost');
+    const errorPct      = val('errorMargin');
+    const hours         = val('printHours');
+    const mins          = val('printMinutes');
+    const grams         = val('grams');
+    const extraSupplies = val('extraSupplies');
+    const mult          = val('customMult') || 1;
+
+    const totalHours = hours + mins / 60;
+    const material   = (filamentPrice * grams) / 1000;
+    const light      = (wattage / 1000) * totalHours * kwhPrice;
+    const wear       = (repairCost / machineLife) * totalHours;
+    const subtotal   = material + light + wear;
+    const errorAmt   = subtotal * (errorPct / 100);
+    const costNoSup  = subtotal + errorAmt;
+    const supplies   = extraSupplies * 1.30;
+    const total      = (costNoSup * mult) + supplies;
+    const mlPrice    = (costNoSup * mult * 1.40) + supplies;
+
+    document.getElementById('rMaterial').textContent = fmt(material);
+    document.getElementById('rLight').textContent    = fmt(light);
+    document.getElementById('rWear').textContent     = fmt(wear);
+    document.getElementById('rError').textContent    = fmt(errorAmt);
+    document.getElementById('rSubtotal').textContent = fmt(costNoSup);
+    document.getElementById('rSupplies').textContent = fmt(supplies);
+    document.getElementById('rTotal').textContent    = fmt(total);
+    document.getElementById('rMl').textContent       = fmt(mlPrice);
+  }
+
+  document.querySelectorAll('input, select').forEach(el => {
+    el.addEventListener('input', compute);
+    el.addEventListener('change', compute);
+  });
+
+  compute();
+</script>
+</body>
+</html>
